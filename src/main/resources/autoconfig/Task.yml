@@ -27,6 +27,7 @@ columns:
     inSaveForm: true
     inEditForm: true
     inTable: true
+    filterable: true
     required: true
     min: 4
     max: 20
