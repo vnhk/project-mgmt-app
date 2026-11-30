@@ -1,0 +1,9 @@
+columns:
+  - field: body
+    displayName: "Add a comment"
+    inSaveForm: true
+    inEditForm: false
+    inTable: false
+    required: true
+    min: 1
+    max: 5000

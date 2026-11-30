@@ -3,6 +3,7 @@ package com.bervan.projectmgmtapp.api;
 import com.bervan.common.config.EntityConfigValidator;
 import com.bervan.common.controller.BaseOwnedController;
 import com.bervan.common.controller.ImportResult;
+import com.bervan.common.controller.ValidationErrorResponse;
 import com.bervan.common.mapper.BervanDTOMapper;
 import com.bervan.common.search.SearchRequest;
 import com.bervan.common.search.model.SearchOperation;
@@ -20,7 +21,9 @@ import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -71,21 +74,31 @@ public class TaskRestController extends BaseOwnedController {
     }
 
     @PostMapping("/{id}/comments")
-    public ResponseEntity<TaskTimelineEntryDto> addComment(
+    public ResponseEntity<?> addComment(
             @PathVariable UUID id,
             @Valid @RequestBody TaskCommentRequest request
     ) {
+        List<EntityConfigValidator.FieldError> errors = validator.validate(
+                "TaskCommentRequest", Map.of("body", request.body()));
+        if (!errors.isEmpty()) return ResponseEntity.badRequest().body(new ValidationErrorResponse(errors));
         return ResponseEntity.ok(taskTimelineService.addComment(id, request.body(), request.idempotencyKey()));
     }
 
     @PostMapping("/{id}/status")
-    public ResponseEntity<TaskTimelineEntryDto> changeStatus(
+    public ResponseEntity<?> changeStatus(
             @PathVariable UUID id,
             @Valid @RequestBody TaskStatusChangeRequest request
     ) {
-        if (!List.of("Open", "In Progress", "Done", "Canceled").contains(request.status())) {
-            return ResponseEntity.badRequest().build();
+        List<EntityConfigValidator.FieldError> errors = validator.validate("Task", Map.of("status", request.status()));
+        var statusConfig = validator.getEntityConfig("Task").get("status");
+        if (statusConfig.getStrValues() != null && !statusConfig.getStrValues().contains(request.status())) {
+            errors.add(new EntityConfigValidator.FieldError("status",
+                    statusConfig.getDisplayName() + " must be one of: " + String.join(", ", statusConfig.getStrValues())));
         }
+        Map<String, Object> statusFields = new HashMap<>();
+        statusFields.put("reason", request.reason());
+        errors.addAll(validator.validate("TaskStatusChangeRequest", statusFields));
+        if (!errors.isEmpty()) return ResponseEntity.badRequest().body(new ValidationErrorResponse(errors));
         return ResponseEntity.ok(taskTimelineService.changeStatus(
                 id, request.status(), request.reason(), request.idempotencyKey()));
     }
