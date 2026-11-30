@@ -35,6 +35,13 @@ Each value has `displayName` (parent perspective) and `inverseDisplayName` (chil
 - Fields: name, number, status, priority, description
 - `@OneToMany Set<Task> tasks`
 
+### TaskTimelineEntry
+- Stores task comments and status change events with server-generated author and timestamp.
+- Status transitions and their timeline entries are committed in one transaction.
+- Each write has a unique `(task, author, idempotencyKey)` constraint; the task row is locked while applying a write so retries do not duplicate entries.
+- Timeline access is checked through the owning task before reading or writing entries.
+- REST endpoints: `GET/POST /api/project-management/tasks/{id}/comments` and `POST /api/project-management/tasks/{id}/status`.
+
 ## Views
 
 ### AbstractTaskDetailsView

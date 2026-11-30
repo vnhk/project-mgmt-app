@@ -11,6 +11,8 @@ import com.bervan.projectmgmtapp.model.TaskRelation;
 import com.bervan.projectmgmtapp.model.TaskRelationshipType;
 import com.bervan.projectmgmtapp.repo.TaskRelationRepository;
 import com.bervan.projectmgmtapp.service.TaskService;
+import com.bervan.projectmgmtapp.service.TaskTimelineService;
+import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -29,13 +31,16 @@ public class TaskRestController extends BaseOwnedController {
 
     private final TaskService taskService;
     private final TaskRelationRepository taskRelationRepository;
+    private final TaskTimelineService taskTimelineService;
 
     protected TaskRestController(TaskService taskService, BervanDTOMapper mapper,
                                  EntityConfigValidator validator,
-                                 TaskRelationRepository taskRelationRepository) {
+                                 TaskRelationRepository taskRelationRepository,
+                                 TaskTimelineService taskTimelineService) {
         super(taskService, mapper, validator, "Task");
         this.taskService = taskService;
         this.taskRelationRepository = taskRelationRepository;
+        this.taskTimelineService = taskTimelineService;
     }
 
     @GetMapping
@@ -58,6 +63,31 @@ public class TaskRestController extends BaseOwnedController {
     public ResponseEntity<TaskDetailDto> getById(@PathVariable UUID id) {
 
         return super.getById(id, TaskDetailDto.class);
+    }
+
+    @GetMapping("/{id}/comments")
+    public ResponseEntity<List<TaskTimelineEntryDto>> listComments(@PathVariable UUID id) {
+        return ResponseEntity.ok(taskTimelineService.list(id));
+    }
+
+    @PostMapping("/{id}/comments")
+    public ResponseEntity<TaskTimelineEntryDto> addComment(
+            @PathVariable UUID id,
+            @Valid @RequestBody TaskCommentRequest request
+    ) {
+        return ResponseEntity.ok(taskTimelineService.addComment(id, request.body(), request.idempotencyKey()));
+    }
+
+    @PostMapping("/{id}/status")
+    public ResponseEntity<TaskTimelineEntryDto> changeStatus(
+            @PathVariable UUID id,
+            @Valid @RequestBody TaskStatusChangeRequest request
+    ) {
+        if (!List.of("Open", "In Progress", "Done", "Canceled").contains(request.status())) {
+            return ResponseEntity.badRequest().build();
+        }
+        return ResponseEntity.ok(taskTimelineService.changeStatus(
+                id, request.status(), request.reason(), request.idempotencyKey()));
     }
 
     @GetMapping("/search")
@@ -84,6 +114,10 @@ public class TaskRestController extends BaseOwnedController {
     public ResponseEntity<?> patchUpdate(@PathVariable UUID id, @RequestBody TaskDto req) {
         Optional<Task> existing = taskService.loadById(id);
         if (existing.isEmpty()) return ResponseEntity.notFound().build();
+
+        if (req.getStatus() != null && !java.util.Objects.equals(existing.get().getStatus(), req.getStatus())) {
+            return ResponseEntity.badRequest().body("Use the status endpoint to record a status change.");
+        }
 
         req.setId(id);
         return super.patchUpdate(req);
