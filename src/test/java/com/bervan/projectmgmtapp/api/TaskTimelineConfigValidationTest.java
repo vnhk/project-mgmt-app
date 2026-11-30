@@ -18,6 +18,14 @@ import static org.mockito.Mockito.*;
 
 class TaskTimelineConfigValidationTest {
     @Test
+    void taskConfigurationIncludesTestingStatus() throws Exception {
+        EntityConfigValidator validator = new EntityConfigValidator(
+                new ViewAutoConfigLoader(List.of()).viewAutoConfig());
+
+        assertTrue(validator.getEntityConfig("Task").get("status").getStrValues().contains("Testing"));
+    }
+
+    @Test
     void validatesDiscussionRequestsAgainstSharedYamlConfiguration() throws Exception {
         EntityConfigValidator validator = new EntityConfigValidator(
                 new ViewAutoConfigLoader(List.of()).viewAutoConfig());

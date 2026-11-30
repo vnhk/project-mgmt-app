@@ -22,7 +22,7 @@ columns:
   - field: status
     displayName: "Status"
     internalNameField: "Task_status_columnName"
-    strValues: [ "Open", "In Progress", "Done", "Canceled" ]
+    strValues: [ "Open", "In Progress", "Testing", "Done", "Canceled" ]
     defaultValue: "Open"
     inSaveForm: true
     inEditForm: true
