@@ -74,7 +74,7 @@ public class ProjectRestController extends BaseOwnedController {
 
         Project project = projectOpt.get();
         LocalDateTime now = LocalDateTime.now();
-        int total = 0, open = 0, inProgress = 0, done = 0, overdue = 0;
+        int total = 0, open = 0, inProgress = 0, testing = 0, done = 0, canceled = 0, overdue = 0;
 
         for (Task t : project.getTasks()) {
             if (Boolean.TRUE.equals(t.isDeleted())) continue;
@@ -82,17 +82,19 @@ public class ProjectRestController extends BaseOwnedController {
             String status = t.getStatus();
             if ("Open".equals(status)) open++;
             else if ("In Progress".equals(status)) inProgress++;
+            else if ("Testing".equals(status)) testing++;
             else if ("Done".equals(status)) done++;
+            else if ("Canceled".equals(status)) canceled++;
             if (t.getDueDate() != null && t.getDueDate().isBefore(now)
                     && !"Done".equals(status) && !"Canceled".equals(status)) {
                 overdue++;
             }
         }
 
-        return ResponseEntity.ok(new ProjectStatsDto(total, open, inProgress, done, overdue));
+        return ResponseEntity.ok(new ProjectStatsDto(total, open, inProgress, testing, done, canceled, overdue));
     }
 
-    public record ProjectStatsDto(int total, int open, int inProgress, int done, int overdue) {
+    public record ProjectStatsDto(int total, int open, int inProgress, int testing, int done, int canceled, int overdue) {
     }
 
     @GetMapping("/export")
