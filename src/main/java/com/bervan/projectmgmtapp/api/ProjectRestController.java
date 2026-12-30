@@ -1,18 +1,15 @@
 package com.bervan.projectmgmtapp.api;
 
 import com.bervan.common.config.EntityConfigValidator;
-import com.bervan.common.controller.BaseOwnedController;
-import com.bervan.common.controller.ImportResult;
+import com.bervan.common.controller.OwnedResourceController;
 import com.bervan.common.mapper.BervanDTOMapper;
 import com.bervan.projectmgmtapp.model.Project;
 import com.bervan.projectmgmtapp.model.Task;
 import com.bervan.projectmgmtapp.service.ProjectService;
 import org.springframework.data.domain.Page;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.time.LocalDateTime;
 import java.util.Optional;
@@ -20,10 +17,10 @@ import java.util.UUID;
 
 @RestController
 @RequestMapping("/api/project-management/projects")
-public class ProjectRestController extends BaseOwnedController {
+public class ProjectRestController extends OwnedResourceController<Project, ProjectDto> {
 
     protected ProjectRestController(ProjectService service, BervanDTOMapper mapper, EntityConfigValidator validator) {
-        super(service, mapper, validator, "Project");
+        super(service, mapper, validator, Project.class, ProjectDto.class, "projects");
     }
 
     @GetMapping
@@ -34,11 +31,6 @@ public class ProjectRestController extends BaseOwnedController {
             @RequestParam(defaultValue = "name") String sort,
             @RequestParam(defaultValue = "asc") String direction) {
         return super.search(allParams, page, size, ProjectDto.class, com.bervan.projectmgmtapp.model.Project.class);
-    }
-
-    @GetMapping("/{id}")
-    public ResponseEntity<ProjectDto> getById(@PathVariable UUID id) {
-        return super.getById(id, ProjectDto.class);
     }
 
     @PostMapping
@@ -60,11 +52,6 @@ public class ProjectRestController extends BaseOwnedController {
 
         Project saved = (Project) service.save(p);
         return ResponseEntity.ok(mapper.map(saved, ProjectDto.class));
-    }
-
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable UUID id) {
-        return super.delete(id);
     }
 
     @GetMapping("/{id}/stats")
@@ -95,15 +82,5 @@ public class ProjectRestController extends BaseOwnedController {
     }
 
     public record ProjectStatsDto(int total, int open, int inProgress, int testing, int done, int canceled, int overdue) {
-    }
-
-    @GetMapping("/export")
-    public ResponseEntity<byte[]> export(@RequestParam MultiValueMap<String, String> allParams) {
-        return super.exportAll(allParams, ProjectDto.class, "projects", Project.class);
-    }
-
-    @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<ImportResult> importData(@RequestParam("file") MultipartFile file) {
-        return super.importAll(file, ProjectDto.class);
     }
 }

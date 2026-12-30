@@ -1,8 +1,7 @@
 package com.bervan.projectmgmtapp.api;
 
 import com.bervan.common.config.EntityConfigValidator;
-import com.bervan.common.controller.BaseOwnedController;
-import com.bervan.common.controller.ImportResult;
+import com.bervan.common.controller.OwnedResourceController;
 import com.bervan.common.controller.ValidationErrorResponse;
 import com.bervan.common.mapper.BervanDTOMapper;
 import com.bervan.common.search.SearchRequest;
@@ -15,11 +14,9 @@ import com.bervan.projectmgmtapp.service.TaskService;
 import com.bervan.projectmgmtapp.service.TaskTimelineService;
 import jakarta.validation.Valid;
 import org.springframework.data.domain.Page;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.util.MultiValueMap;
 import org.springframework.web.bind.annotation.*;
-import org.springframework.web.multipart.MultipartFile;
 
 import java.util.HashMap;
 import java.util.List;
@@ -30,7 +27,7 @@ import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/project-management/tasks")
-public class TaskRestController extends BaseOwnedController {
+public class TaskRestController extends OwnedResourceController<Task, TaskDetailDto> {
 
     private final TaskService taskService;
     private final TaskRelationRepository taskRelationRepository;
@@ -40,7 +37,7 @@ public class TaskRestController extends BaseOwnedController {
                                  EntityConfigValidator validator,
                                  TaskRelationRepository taskRelationRepository,
                                  TaskTimelineService taskTimelineService) {
-        super(taskService, mapper, validator, "Task");
+        super(taskService, mapper, validator, Task.class, TaskDetailDto.class, TaskDto.class, "tasks");
         this.taskService = taskService;
         this.taskRelationRepository = taskRelationRepository;
         this.taskTimelineService = taskTimelineService;
@@ -60,12 +57,6 @@ public class TaskRestController extends BaseOwnedController {
                     "project.id", SearchOperation.EQUALS_OPERATION, projectId);
         }
         return super.search(baseRequest, allParams, page, size, TaskDto.class, com.bervan.projectmgmtapp.model.Task.class);
-    }
-
-    @GetMapping("/{id}")
-    public ResponseEntity<TaskDetailDto> getById(@PathVariable UUID id) {
-
-        return super.getById(id, TaskDetailDto.class);
     }
 
     @GetMapping("/{id}/comments")
@@ -136,11 +127,6 @@ public class TaskRestController extends BaseOwnedController {
         return super.patchUpdate(req);
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> delete(@PathVariable UUID id) {
-        return super.delete(id);
-    }
-
     @PostMapping("/{id}/relations")
     public ResponseEntity<TaskRelationDto> addRelation(
             @PathVariable UUID id,
@@ -186,15 +172,5 @@ public class TaskRestController extends BaseOwnedController {
         rel.setDeleted(true);
         taskRelationRepository.save(rel);
         return ResponseEntity.noContent().build();
-    }
-
-    @GetMapping("/export")
-    public ResponseEntity<byte[]> export(@RequestParam MultiValueMap<String, String> allParams) {
-        return super.exportAll(allParams, TaskDto.class, "tasks", Task.class);
-    }
-
-    @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ResponseEntity<ImportResult> importData(@RequestParam("file") MultipartFile file) {
-        return super.importAll(file, TaskDto.class);
     }
 }
